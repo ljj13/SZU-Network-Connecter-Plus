@@ -59,12 +59,12 @@ export async function login(type, signal) {
     body: `${params}&0MKKey=${keys[type]}`,
   });
   if (response.includes('认证成功页') || response.includes('登录成功窗')) {
-    return { type: true, msg: '登录成功😊' };
+    return { type: true, msg: '登录成功' };
   }
   if (response.includes('信息页') || response.includes('信息返回窗')) {
     const match = /msga='([^']*)'/.exec(response);
     if (match && match[1]) return loginFailure(match[1]);
-    if (type === 'nth') return { type: true, msg: '登录成功😊' };
+    if (type === 'nth') return { type: true, msg: '登录成功' };
   }
   throw new Error('无法识别 Wi-Fi 认证结果');
 }
@@ -98,10 +98,10 @@ export async function newLogin(signal) {
     throw new Error('宿舍区认证返回格式异常');
   }
   if (responseJson.result === 1) {
-    return { type: true, msg: '登录成功😊' };
+    return { type: true, msg: '登录成功' };
   }
   if (responseJson.ret_code === 2) {
-    return { type: true, msg: `登录成功😊：${responseJson.msg}` };
+    return { type: true, msg: `登录成功：${responseJson.msg}` };
   }
   return loginFailure(responseJson.msg);
 }
@@ -322,7 +322,7 @@ export async function loginTeachingArea(signal) {
   if (captcha.code === 0 && captcha.data === '1') {
     return {
       type: false,
-      msg: '😥登录失败：教学区认证需要验证码，请打开认证页面完成登录',
+      msg: '需要验证码，请打开教学区认证页面完成登录',
     };
   }
 
@@ -375,12 +375,12 @@ export async function loginTeachingArea(signal) {
   if (response.error === 'ok') {
     return {
       type: true,
-      msg: '登录成功😊',
+      msg: '登录成功',
     };
   }
 
   return {
     type: false,
-    msg: `😥登录失败：${response.error_msg || response.res || response.error || '教学区认证失败'}`,
+    msg: response.error_msg || response.res || response.error || '认证失败',
   };
 }

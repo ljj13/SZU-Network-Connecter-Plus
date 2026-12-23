@@ -1,33 +1,40 @@
 import { login, newLogin, loginTeachingArea } from './login-post.js';
-import { show, hide, warn } from './animation.js';
 
-const securityText = '*账号信息仅保存于本地，以保证隐私安全';
-const stage1 = document.querySelector('.stage-1');
-const stage2 = document.querySelector('.stage-2');
-const tips = stage2.querySelector('.tips');
-const cidInput = stage2.querySelector('.card-id');
-const pwInput = stage2.querySelector('.password');
-const buttons = [...stage2.querySelectorAll('.button-wrapper button')];
+const popup = document.querySelector('.popup');
+const cidInput = popup.querySelector('.card-id');
+const pwInput = popup.querySelector('.password');
+const action = popup.querySelector('.action');
+const actionIcon = action.querySelector('use');
+const actionText = action.querySelector('span');
+const feedbackIcon = popup.querySelector('.feedback use');
+const tips = popup.querySelector('.tips');
+
 const authenticate = {
   'Wi-Fi': signal => login('wifi', signal),
   宿舍区: newLogin,
   教学区: loginTeachingArea,
 };
 
-let transition;
+const states = {
+  edit:    { label: '保存', icon: 'save', feedback: 'pc' },
+  invalid: { label: '保存', icon: 'save', feedback: 'alert' },
+  ready:   { label: '一键登录', icon: 'login', feedback: 'pc' },
+  busy:    { label: '登录中', icon: 'spinner', feedback: 'signal' },
+  done:    { label: '已登录', icon: 'check', feedback: 'signal' },
+  error:   { label: '重试', icon: 'retry', feedback: 'alert' },
+};
+
 let activeLogin;
 
-// 每次只显示一个按钮，编辑时取消旧的延时切换。
-function render(state, message = '', next, delay) {
-  clearTimeout(transition);
-  for (const button of buttons) {
-    const current = button.classList.contains(`${state}-button`);
-    button.classList.toggle('none', !current);
-    button.disabled = !current || !button.classList.contains('clickable');
-    button.style.opacity = current ? 1 : 0;
-  }
+function render(state, message) {
+  const { label, icon, feedback } = states[state];
+  popup.dataset.state = state;
+  action.disabled = state === 'busy' || state === 'done';
+  actionIcon.setAttribute('href', `#icon-${icon}`);
+  actionText.textContent = label;
+  feedbackIcon.setAttribute('href', `#icon-${feedback}`);
   tips.textContent = message;
-  if (next) transition = setTimeout(() => render(next, message), delay);
+  tips.scrollTop = 0;
 }
 
 function isSaved() {
@@ -37,53 +44,32 @@ function isSaved() {
 }
 
 function refreshForm() {
-  if (activeLogin) {
-    activeLogin.abort();
-    activeLogin = null;
+  activeLogin?.abort();
+  activeLogin = null;
+  cidInput.removeAttribute('aria-invalid');
+  pwInput.removeAttribute('aria-invalid');
+  if (isSaved()) {
+    render('ready', '账号信息已保存在本机');
+  } else {
+    render('edit', localStorage.getItem('cid') ? '修改后请先保存' : '请输入校园卡号和密码');
   }
-  if (isSaved()) render('login');
-  else render('save', securityText);
 }
 
-function openForm(delay = 0) {
-  show(stage2, { delay });
-  show(tips, { delay: delay + 300 });
-  refreshForm();
-}
-
-cidInput.value = localStorage.getItem('cid') || '';
-pwInput.value = localStorage.getItem('password') || '';
-if (cidInput.value || pwInput.value) {
-  openForm();
-} else {
-  show(stage1);
-  stage1.querySelector('.fill-button').addEventListener('click', () => {
-    const nextButton = stage1.querySelector('.next-button');
-    nextButton.style.width = '800px';
-    nextButton.style.height = '800px';
-    hide(stage1, { duration: 500, delay: 500 });
-    openForm(500);
-  }, { once: true });
-}
-
-for (const input of [cidInput, pwInput]) {
-  input.addEventListener('input', refreshForm);
-}
-
-stage2.querySelector('.save-button').addEventListener('click', () => {
+function saveAccount() {
   const cardId = cidInput.value.trim();
   const validCard = /^\d+$/.test(cardId);
-  if (!validCard) warn(cidInput);
-  if (!pwInput.value) warn(pwInput);
   if (!validCard || !pwInput.value) {
-    render('save', !validCard ? '请输入数字卡号' : '请输入密码');
+    const input = validCard ? pwInput : cidInput;
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    render('invalid', validCard ? '请输入密码' : '请输入数字卡号');
     return;
   }
   cidInput.value = cardId;
   localStorage.setItem('cid', cardId);
   localStorage.setItem('password', pwInput.value);
-  render('saved', '', 'login', 800);
-});
+  render('ready', '已保存，可以登录');
+}
 
 // 忽略先到的失败，等任一区域成功。全部失败时保留明确的认证提示。
 async function loginAutomatically(signal) {
@@ -109,17 +95,17 @@ async function startLogin() {
 
   const controller = new AbortController();
   activeLogin = controller;
-  render('loading', '正在登录…');
+  render('busy', '正在连接校园网…');
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const result = await loginAutomatically(controller.signal);
     if (activeLogin !== controller) return;
-    if (result.type) render('logined', result.msg);
-    else render('error', result.msg, 'retry', 1200);
+    if (result.type) render('done', result.msg);
+    else render('error', result.msg);
   } catch (error) {
     if (activeLogin !== controller) return;
-    const message = controller.signal.aborted ? '登录超时，请检查网络后重试' : error.message;
-    render('error', message, 'retry', 1200);
+    const message = controller.signal.aborted ? '登录超时，请检查校园网连接后重试' : error.message;
+    render('error', message);
   } finally {
     clearTimeout(timer);
     controller.abort();
@@ -127,6 +113,16 @@ async function startLogin() {
   }
 }
 
-for (const selector of ['.login-button', '.retry-button']) {
-  stage2.querySelector(selector).addEventListener('click', startLogin);
+cidInput.value = localStorage.getItem('cid') || '';
+pwInput.value = localStorage.getItem('password') || '';
+refreshForm();
+
+for (const input of [cidInput, pwInput]) {
+  input.addEventListener('input', refreshForm);
 }
+
+action.addEventListener('click', () => {
+  const state = popup.dataset.state;
+  if (state === 'edit' || state === 'invalid') saveAccount();
+  else if (state === 'ready' || state === 'error') startLogin();
+});

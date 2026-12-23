@@ -1,106 +1,69 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <title>深大校园网自动登录插件</title>
-    <link rel="stylesheet" href="./src/css/reset.css" />
+    <title>深大校园网</title>
     <link rel="stylesheet" href="./src/css/style.css" />
-    <link
-      rel="stylesheet"
-      href="./assets/icon/font_2063650_d2ykk6dzj4v/iconfont.css"
-    />
     <script src="./assets/js/promise-ployfill.js"></script>
+    <script type="module" src="./src/js/index.js"></script>
   </head>
-
   <body>
-    <div id="app">
-      <div class="stage-1 none">
-        <div class="content">
-          <h1 class="title">首次使用需记录账号信息</h1>
-          <button class="button fill-button clickable">去填写</button>
+    <svg width="0" height="0" aria-hidden="true">
+      <defs>
+        <path id="icon-wifi" d="M2 8a15.5 15.5 0 0 1 20 0M5.3 11.4a10.3 10.3 0 0 1 13.4 0M8.6 15a5.1 5.1 0 0 1 6.8 0M12 19h.01" />
+        <path id="icon-card" d="M4 4H20Q22 4 22 6V18Q22 20 20 20H4Q2 20 2 18V6Q2 4 4 4ZM10 10a2 2 0 1 1-4 0a2 2 0 1 1 4 0M5 16q3-5 6 0M14 9h5m-5 5h3" />
+        <path id="icon-lock" d="M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 0 1 10 0v3M12 14v3" />
+        <path id="icon-save" d="M4 3h12l5 5v12H3V3h1M8 3v6h8V3M7 20v-7h10v7" />
+        <path id="icon-login" d="M14 3h5q2 0 2 2v14q0 2-2 2h-5M3 12h12m-5-5 5 5-5 5" />
+        <path id="icon-spinner" d="M21 12a9 9 0 1 1-9-9" />
+        <path id="icon-check" d="M4 12l5 5L20 6" />
+        <path id="icon-retry" d="M3 3v6h6M3 9a9 9 0 1 1 1 9" />
+        <path id="icon-alert" d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 7v6m0 4h.01" />
+        <path id="icon-pc" d="M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 17v4m-4 0h8" />
+        <path id="icon-signal" d="M4 19v-3m5 3v-7m6 7V8m5 11V4" />
+      </defs>
+    </svg>
+    <main class="popup">
+      <img class="art" src="./assets/huiyuan.svg" alt="" width="233" height="72" />
+      <header class="brand">
+        <div class="mark">
+          <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-wifi" />
+          </svg>
         </div>
-        <button class="button next-button">
-          <i class="iconfont icon-next"></i>
+        <div>
+          <h1>深大校园网</h1>
+          <span lang="en">SZU NETWORK</span>
+        </div>
+      </header>
+      <div class="fields">
+        <label>
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-card" />
+          </svg>
+          卡号
+          <input class="card-id" type="text" inputmode="numeric" placeholder="请输入卡号" required />
+        </label>
+        <label>
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-lock" />
+          </svg>
+          密码
+          <input class="password" type="password" placeholder="请输入密码" required />
+        </label>
+        <button class="action" type="button" disabled>
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-save" />
+          </svg>
+          <span>保存</span>
         </button>
       </div>
-      <div class="stage-2 none">
-        <div class="form">
-          <div class="inputs">
-            <input
-              type="text"
-              class="input card-id"
-              placeholder="卡号"
-              required
-            />
-            <input
-              type="password"
-              class="input password"
-              placeholder="密码"
-              required
-            />
-          </div>
-          <div class="button-wrapper">
-            <!-- 保存 -->
-            <button class="button save-button clickable none">
-              <i class="iconfont icon-baocun"></i>
-            </button>
-
-            <!-- 保存成功 -->
-            <button class="button saved-button none">
-              <svg
-                class="checkmark icon-saved"
-                width="24px"
-                height="24px"
-                stroke="white"
-                fill="none"
-              >
-                <polyline points="2,14 10,20 22,7"></polyline>
-              </svg>
-            </button>
-
-            <!-- 登录 -->
-            <button class="button login-button clickable none">
-              <div class="login">登录</div>
-            </button>
-
-            <!-- 登录中 -->
-            <button class="button loading-button none">
-              <div class="loader">
-                <div class="point point1"></div>
-                <div class="point point2"></div>
-                <div class="point point3"></div>
-              </div>
-            </button>
-
-            <!-- 登录成功 -->
-            <button class="button logined-button none">
-              <svg
-                class="checkmark icon-logined"
-                width="24px"
-                height="24px"
-                stroke="white"
-                fill="none"
-              >
-                <polyline points="2,14 10,20 22,7"></polyline>
-              </svg>
-            </button>
-
-            <!-- 重试 -->
-            <button class="button retry-button clickable none">
-              <i class="iconfont icon-zhongshi"></i>
-            </button>
-
-            <!-- 错误 -->
-            <button class="button error-button none">
-              <i class="iconfont icon-cuowu"></i>
-            </button>
-          </div>
-        </div>
-        <div class="tips" role="status">
-          <!-- js intect -->
-        </div>
+      <div class="feedback" role="status">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+          <use href="#icon-pc" />
+        </svg>
+        <span class="tips"></span>
       </div>
-    </div>
-    <script src="./src/js/index.js" type="module"></script>
+    </main>
   </body>
 </html>
