@@ -112,25 +112,6 @@ html {
   background: var(--color2);
 }
 
-.stage-2 .network {
-  position: absolute;
-  top: 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--highlight);
-  font-size: 13px;
-}
-
-.stage-2 .area {
-  padding: 3px 6px;
-  border: 1px solid var(--color3);
-  border-radius: 4px;
-  background: var(--color1);
-  color: inherit;
-  font: inherit;
-}
-
 .stage-2 .form {
   display: flex;
 }

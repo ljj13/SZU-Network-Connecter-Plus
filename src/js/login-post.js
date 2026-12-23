@@ -66,7 +66,7 @@ export async function login(type, signal) {
     if (match && match[1]) return loginFailure(match[1]);
     if (type === 'nth') return { type: true, msg: '登录成功😊' };
   }
-  throw new Error('无法识别认证结果，请确认网络区域');
+  throw new Error('无法识别 Wi-Fi 认证结果');
 }
 
 // 宿舍区宽带升级后的登录
