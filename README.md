@@ -14,7 +14,7 @@
 
 ## 安装与升级
 
-下载并解压 [2.1.0 的 ZIP 文件](https://github.com/ljj13/SZU-Network-Connecter-Plus/releases/tag/v2.1.0)，找到包含 `manifest.json` 的目录。无需编译。
+下载并解压 [2.1.0 的 ZIP 文件](https://github.com/ljj13/SZU-Network-Connecter-Plus/releases/tag/v2.1.0)，找到包含 `manifest.json` 的目录。
 
 ### Chrome 和 Edge
 
@@ -47,7 +47,7 @@
 
 ## 项目来源
 
-本项目基于 [@ceynri](https://github.com/ceynri) 的 [szu-network-connecter](https://github.com/ceynri/szu-network-connecter) 开发，新增了教学区认证。汇元楼插画改编自《深圳大学视觉识别系统手册》征求意见稿 A-7-02 的校园建筑辅助图形。
+本项目基于 [@ceynri](https://github.com/ceynri) 的 [szu-network-connecter](https://github.com/ceynri/szu-network-connecter) 开发，新增了教学区认证。
 
 ## 许可协议
 
