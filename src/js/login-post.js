@@ -41,17 +41,6 @@ async function teachingConfig(signal) {
   return parseTeachingAreaConfig(page);
 }
 
-// 只检查认证页特征，不在识别请求中携带账号或密码。
-export async function detectAreas(signal) {
-  const probes = {
-    wifi: async () => /DDDDD|Dr\.?COM|0MKKey/i.test(await requestText(urls.wifi, signal)),
-    dorm: async () => /eportal|dr1003/i.test(await requestText(`${dormBaseUrl}/`, signal)),
-    teaching: async () => Boolean(await teachingConfig(signal)),
-  };
-  const results = await Promise.allSettled(Object.values(probes).map(probe => probe()));
-  return Object.keys(probes).filter((key, index) => results[index].value === true);
-}
-
 function loginFailure(message) {
   if (message === 'ldap auth error') message = '账号或密码错误';
   if (message === 'error hid') message = '登录行为异常，请过几分钟后再试';
@@ -77,7 +66,7 @@ export async function login(type, signal) {
     if (match && match[1]) return loginFailure(match[1]);
     if (type === 'nth') return { type: true, msg: '登录成功😊' };
   }
-  return loginFailure('无法识别认证结果，请确认网络区域');
+  throw new Error('无法识别认证结果，请确认网络区域');
 }
 
 // 宿舍区宽带升级后的登录
@@ -106,7 +95,7 @@ export async function newLogin(signal) {
   try {
     responseJson = JSON.parse(response.substring(7, response.length - 2));
   } catch {
-    return loginFailure('宿舍区认证返回格式异常');
+    throw new Error('宿舍区认证返回格式异常');
   }
   if (responseJson.result === 1) {
     return { type: true, msg: '登录成功😊' };

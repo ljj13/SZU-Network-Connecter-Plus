@@ -1,4 +1,4 @@
-import { detectAreas, login, newLogin, loginTeachingArea } from './login-post.js';
+import { login, newLogin, loginTeachingArea } from './login-post.js';
 import { show, hide, warn } from './animation.js';
 
 const securityText = '*账号信息仅保存于本地，以保证隐私安全';
@@ -17,7 +17,6 @@ const authenticate = {
 };
 
 let transition;
-let detection;
 let activeLogin;
 
 // 每次只显示一个按钮，编辑或切换区域时取消旧的延时切换。
@@ -40,6 +39,7 @@ function isSaved() {
 }
 
 function refreshForm() {
+  autoOption.textContent = '自动登录';
   if (activeLogin) {
     activeLogin.abort();
     activeLogin = null;
@@ -48,29 +48,10 @@ function refreshForm() {
   else render('save', securityText);
 }
 
-function detect() {
-  detection?.controller.abort();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
-  autoOption.textContent = '自动识别中…';
-  const result = detectAreas(controller.signal).then(matches => {
-    const match = matches.length === 1 ? matches[0] : null;
-    if (detection?.controller === controller) {
-      autoOption.textContent = match
-        ? `自动 · ${area.querySelector(`option[value="${match}"]`).textContent}`
-        : matches.length ? '多个区域，请选择' : '未识别，请选择';
-    }
-    return match;
-  }).finally(() => clearTimeout(timer));
-  detection = { controller, result, started: Date.now() };
-  return result;
-}
-
 function openForm(delay = 0) {
   show(stage2, { delay });
   show(tips, { delay: delay + 300 });
   refreshForm();
-  detect();
 }
 
 cidInput.value = localStorage.getItem('cid') || '';
@@ -91,15 +72,7 @@ if (cidInput.value || pwInput.value) {
 for (const input of [cidInput, pwInput]) {
   input.addEventListener('input', refreshForm);
 }
-area.addEventListener('change', () => {
-  refreshForm();
-  if (area.value === 'auto') detect();
-  else {
-    detection?.controller.abort();
-    detection = null;
-    autoOption.textContent = '自动识别';
-  }
-});
+area.addEventListener('change', refreshForm);
 
 stage2.querySelector('.save-button').addEventListener('click', () => {
   const cardId = cidInput.value.trim();
@@ -116,33 +89,48 @@ stage2.querySelector('.save-button').addEventListener('click', () => {
   render('saved', '', 'login', 800);
 });
 
+function areaName(target) {
+  return area.querySelector(`option[value="${target}"]`).textContent;
+}
+
+// 忽略先到的失败，等任一区域成功。全部失败时保留明确的认证提示。
+async function loginAutomatically(signal) {
+  const failures = [];
+  const attempts = Object.entries(authenticate).map(async ([target, submit]) => {
+    const result = await submit(signal);
+    if (result.type) return { ...result, target };
+    failures.push(`${areaName(target)}：${result.msg}`);
+    throw new Error(result.msg);
+  });
+  try {
+    return await Promise.any(attempts);
+  } catch (error) {
+    if (failures.length) return { type: false, msg: failures.join('；') };
+    if (signal.aborted) throw error;
+    return { type: false, msg: '各区域均未登录成功，请检查校园网连接或手动选择区域重试' };
+  }
+}
+
 async function startLogin() {
   if (activeLogin) return;
   if (!isSaved()) return refreshForm();
 
   const controller = new AbortController();
   activeLogin = controller;
-  render('loading', area.value === 'auto' ? '正在确认网络区域…' : '');
-  let timer;
+  const target = area.value;
+  render('loading', '正在登录…');
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    let target = area.value;
-    if (target === 'auto') {
-      // 复用刚打开弹窗时的识别结果，重试或停留过久时重新识别。
-      target = !detection || Date.now() - detection.started > 10000
-        ? await detect() : await detection.result;
-      if (activeLogin !== controller) return;
-      if (!target) {
-        render('retry', '请手动选择网络区域，或点击重试重新识别');
-        return;
-      }
-    }
-    if (!isSaved()) return refreshForm();
-    tips.textContent = '正在登录…';
-    timer = setTimeout(() => controller.abort(), 8000);
-    const result = await authenticate[target](controller.signal);
+    const result = target === 'auto'
+      ? await loginAutomatically(controller.signal)
+      : await authenticate[target](controller.signal);
     if (activeLogin !== controller) return;
-    if (result.type) render('logined', result.msg);
-    else render('error', result.msg, 'retry', 1200);
+    if (result.type) {
+      if (target === 'auto') autoOption.textContent = `自动 · ${areaName(result.target)}`;
+      render('logined', result.msg);
+    } else {
+      render('error', result.msg, 'retry', 1200);
+    }
   } catch (error) {
     if (activeLogin !== controller) return;
     let message = error.message;
@@ -153,10 +141,7 @@ async function startLogin() {
   } finally {
     clearTimeout(timer);
     controller.abort();
-    if (activeLogin === controller) {
-      activeLogin = null;
-      detection = null;
-    }
+    if (activeLogin === controller) activeLogin = null;
   }
 }
 
